@@ -1,5 +1,7 @@
 package software.ulpgc.katas;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -13,6 +15,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonElement;
+
 
 
 
@@ -31,8 +34,20 @@ public class Main {
         List<User> users = new ArrayList<>();
 
         for (JsonElement element : results) {
-            DtoUser user =  new Gson().fromJson(element, DtoUser.class);
-            users.add(new User(user.name.first + " " + user.name.last, User.Gender.valueOf(user.gender)));
+            DtoUser user = new Gson().fromJson(element, DtoUser.class);
+            HttpRequest picturerequest = HttpRequest.newBuilder()
+                            .uri(new URI(user.picture.large))
+                                    .GET()
+                                            .build();
+            byte[] picture = client.send(picturerequest, HttpResponse.BodyHandlers.ofInputStream()).body().readAllBytes();
+            File directory = new File("Images");
+            File file = new File(directory, user.name.first + " " + user.name.last + ".jpg");
+            try (FileOutputStream fileOutputStream = new FileOutputStream(file)) {
+                fileOutputStream.write(picture);
+
+            }
+            users.add(new User(user.name.first + " " + user.name.last, User.Gender.valueOf(user.gender), picture));
+
         }
 
         for (User user : users) {
@@ -40,4 +55,4 @@ public class Main {
         }
     }
 
-    }
+}
